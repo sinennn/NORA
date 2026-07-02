@@ -17,7 +17,6 @@ func NewSiteController(db*gorm.DB) *SiteController{
 		return &SiteController{db:db}
 }
 
-//Adds a new site to the database
 // sc*SiteController means the function connects to the SiteController db
 func (sc*SiteController) AddSite (c*gin.Context){
 	var input struct{
@@ -35,8 +34,6 @@ func (sc*SiteController) AddSite (c*gin.Context){
 	   return
 	} 
 
-	//This block creates a new site with the user's ID
-	//A model is a blueprint on the data an object is supposed to cary; much like a schema
 	newSite:= Models.Sites{
 		URL : input.URL,
 		Name : input.Name,

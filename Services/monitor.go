@@ -24,7 +24,6 @@ func NewMonitorService(db *gorm.DB) *MonitorService{
 
 func (ms *MonitorService) StartMonitoring(){
 	ticker := time.NewTicker(1*time.Minute)
-	//Loop runs after every tick
 	for range ticker.C{
 		ms.CheckAllWebsites()
 	}
@@ -59,14 +58,12 @@ func (ms *MonitorService) CheckSite(site Models.Sites) {
     ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
     defer cancel()
 
-    // Creates a new request
     req, err := http.NewRequestWithContext(ctx, "GET", urlToCheck, nil)
     if err != nil {
         ms.RecordCheck(site, check, Models.StatusDown, 0, fmt.Sprintf("Request creation failed: %v", err))
         return
     }
 
-    // Set headers to mimic a browser request
     req.Header.Set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36")
     req.Header.Set("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8")
     req.Header.Set("Accept-Language", "en-US,en;q=0.5")
@@ -74,7 +71,6 @@ func (ms *MonitorService) CheckSite(site Models.Sites) {
     
     client := &http.Client{
         Timeout: 30 * time.Second,
-        // 10 redirects or thereabout
         CheckRedirect: func(req *http.Request, via []*http.Request) error {
             if len(via) >= 10 {
                 return fmt.Errorf("stopped after 10 redirects")
@@ -87,7 +83,6 @@ func (ms *MonitorService) CheckSite(site Models.Sites) {
         },
     }
 
-    // Send the request
     resp, err := client.Do(req)
     if err != nil {
         ms.RecordCheck(site, check, Models.StatusDown, 0, fmt.Sprintf("Request failed: %v", err))
@@ -121,13 +116,11 @@ func (ms *MonitorService)RecordCheck(Sites Models.Sites, check Models.SiteCheck,
 	//Saves the check to my db....wetin I dey actually write?
 	ms.db.Create(&check)
 
-	//Updates site status
 	ms.db.Model(&Sites).Updates(map[string]interface{}{
         "last_checked": now,
         "last_status":  status,
     })
-    
-    // If website is down, send notification
+   
     if status == Models.StatusDown {
         go ms.notifyUser(Sites)
     }
