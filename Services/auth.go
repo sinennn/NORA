@@ -28,7 +28,7 @@ func generateToken(userID uint, email string) (string, error) {
 		"user_id": userID,
 		"email":   email,
 		"exp":     time.Now().Add(time.Hour * 24).Unix(), 
-		"iat":     time.Now().Unix(),
+		"created_at":     time.Now().Unix(),
 	}
 
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
