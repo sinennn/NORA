@@ -50,7 +50,7 @@ func (a Alert) Headline() string {
 	case AlertUp:
 		return "🟢 " + name + " is back UP after " + a.outage()
 	default:
-		return "🔔 NORA test alert"
+		return "NORA test alert"
 	}
 }
 
