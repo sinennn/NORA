@@ -25,7 +25,7 @@ import (
 const usage = `usage:
   nora              watch everything and send alerts
   nora check        check every monitor in the file once and print the results
-  nora test-alert   send a test message to every email and WhatsApp recipient`
+  nora test-alert   send a test message to every recipient`
 
 func main() {
 	if err := run(os.Args[1:]); err != nil {
@@ -63,7 +63,7 @@ func loadNotifier() (*Services.Notifier, error) {
 		return nil, err
 	}
 	if len(channels) == 0 {
-		return nil, errors.New("nobody to alert: set ALERT_EMAILS and ALERT_WHATSAPP (see .env.example)")
+		return nil, errors.New("nobody to alert: set ALERT_TELEGRAM, ALERT_EMAILS or ALERT_WHATSAPP (see .env.example)")
 	}
 	return Services.NewNotifier(channels), nil
 }
@@ -130,10 +130,11 @@ func watch() error {
 	if len(monitors) == 0 && dsn == "" {
 		return errors.New("nothing to watch: add monitors.json, or set DIRECT_URL to use sites from the database")
 	}
-	for _, name := range []string{"ALERT_EMAILS", "ALERT_WHATSAPP"} {
-		if os.Getenv(name) == "" {
-			log.Printf("WARNING: %s is not set, so no alerts will go there", name)
-		}
+	for _, ch := range notifier.Channels {
+		log.Printf("alerting %s", ch.Name())
+	}
+	if len(notifier.Channels) == 1 {
+		log.Println("WARNING: only one recipient, so if that service fails you hear nothing")
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

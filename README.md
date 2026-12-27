@@ -1,7 +1,7 @@
 # NORA
 
-Watches websites and APIs, and sends WhatsApp and email alerts when one goes
-down, while it stays down, and when it recovers.
+Watches websites and APIs, and alerts you on Telegram, email and WhatsApp when
+one goes down, while it stays down, and when it recovers.
 
 ```bash
 cp .env.example .env      # fill it in
@@ -41,6 +41,19 @@ NORA assumes its own connection is the problem and does not alert.
 - **File downloads** expects `403 files_link_invalid`, the files Worker's answer
   to an unsigned link. A Worker missing its secrets answers 503.
 - **Sign-in** monitors check that each provider is configured and redirecting.
+
+## Who gets alerted
+
+Set any of `ALERT_TELEGRAM`, `ALERT_EMAILS` and `ALERT_WHATSAPP`. Each takes a
+comma-separated list. Use at least two services, so one can fail.
+
+## Telegram setup
+
+1. Message @BotFather, send `/newbot`, and put the token in `TELEGRAM_BOT_TOKEN`.
+2. Send your new bot any message. Bots cannot write to you first.
+3. Open `https://api.telegram.org/bot<TOKEN>/getUpdates` and put the number at
+   `message.chat.id` in `ALERT_TELEGRAM`.
+4. Run `go run . test-alert`.
 
 ## WhatsApp setup
 

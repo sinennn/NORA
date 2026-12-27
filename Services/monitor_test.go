@@ -292,6 +292,37 @@ func TestWhatsAppRequest(t *testing.T) {
 	}
 }
 
+func TestTelegramRequest(t *testing.T) {
+	var path string
+	var body map[string]any
+	status := 200
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		path = r.URL.Path
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		w.WriteHeader(status)
+	}))
+	tg := &Telegram{BaseURL: srv.URL, Token: "123:SECRET", ChatID: "42"}
+	alert := Alert{Kind: AlertDown, Monitor: Monitor{Name: "shop", URL: "https://x"}, Reason: "HTTP 500"}
+	if err := tg.Send(context.Background(), alert); err != nil {
+		t.Fatal(err)
+	}
+	if path != "/bot123:SECRET/sendMessage" || body["chat_id"] != "42" || !strings.Contains(body["text"].(string), "shop is DOWN") {
+		t.Fatalf("path=%s body=%v", path, body)
+	}
+	status = 400
+	if err := tg.Send(context.Background(), alert); err == nil {
+		t.Fatal("a rejected message must be an error")
+	}
+	srv.Close()
+	for _, base := range []string{srv.URL, "http://bad host"} {
+		tg.BaseURL = base
+		err := tg.Send(context.Background(), alert)
+		if err == nil || strings.Contains(err.Error(), "SECRET") {
+			t.Fatalf("want an error without the token, got %v", err)
+		}
+	}
+}
+
 func TestEmailOverSMTP(t *testing.T) {
 	l, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {

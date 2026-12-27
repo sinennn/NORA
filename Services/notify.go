@@ -16,6 +16,7 @@ import (
 	"net/http"
 	"net/mail"
 	"net/smtp"
+	"net/url"
 	"os"
 	"strings"
 	"sync"
@@ -63,6 +64,10 @@ func (a Alert) Details() string {
 	default:
 		return fmt.Sprintf("%s | %s | down since %s", truncate(oneLine(a.Reason), 400), a.Monitor.URL, a.Since.Format(layout))
 	}
+}
+
+func (a Alert) Text() string {
+	return a.Headline() + "\n\n" + strings.ReplaceAll(a.Details(), " | ", "\n")
 }
 
 func (a Alert) outage() string { return a.At.Sub(a.Since).Round(time.Second).String() }
@@ -189,6 +194,19 @@ func ChannelsFromEnv() ([]Channel, error) {
 			})
 		}
 	}
+
+	if to := splitList(os.Getenv("ALERT_TELEGRAM")); len(to) > 0 {
+		if err := requireEnv("ALERT_TELEGRAM", "TELEGRAM_BOT_TOKEN"); err != nil {
+			return nil, err
+		}
+		for _, chat := range to {
+			channels = append(channels, &Telegram{
+				BaseURL: envOr("TELEGRAM_API_URL", "https://api.telegram.org"),
+				Token:   os.Getenv("TELEGRAM_BOT_TOKEN"),
+				ChatID:  chat,
+			})
+		}
+	}
 	return channels, nil
 }
 
@@ -291,7 +309,7 @@ func (e *Email) message(a Alert) []byte {
 	fmt.Fprintf(&b, "Subject: %s\r\n", mime.QEncoding.Encode("utf-8", a.Headline()))
 	fmt.Fprintf(&b, "Date: %s\r\nMessage-ID: <%s@%s>\r\n", a.At.Format(time.RFC1123Z), rand.Text(), domain)
 	b.WriteString("MIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n")
-	body := base64.StdEncoding.EncodeToString([]byte(a.Headline() + "\n\n" + strings.ReplaceAll(a.Details(), " | ", "\n") + "\n"))
+	body := base64.StdEncoding.EncodeToString([]byte(a.Text() + "\n"))
 	for len(body) > 76 {
 		b.WriteString(body[:76] + "\r\n")
 		body = body[76:]
@@ -309,7 +327,7 @@ type WhatsApp struct {
 func (w *WhatsApp) Name() string { return "whatsapp " + w.To }
 
 func (w *WhatsApp) Send(ctx context.Context, a Alert) error {
-	payload, err := json.Marshal(map[string]any{
+	return postJSON(ctx, w.BaseURL+"/"+w.PhoneNumberID+"/messages", w.Token, map[string]any{
 		"messaging_product": "whatsapp",
 		"recipient_type":    "individual",
 		"to":                w.To,
@@ -327,23 +345,48 @@ func (w *WhatsApp) Send(ctx context.Context, a Alert) error {
 			}},
 		},
 	})
+}
+
+type Telegram struct {
+	BaseURL, Token, ChatID string
+}
+
+func (t *Telegram) Name() string { return "telegram " + t.ChatID }
+
+func (t *Telegram) Send(ctx context.Context, a Alert) error {
+	return postJSON(ctx, t.BaseURL+"/bot"+t.Token+"/sendMessage", "", map[string]any{
+		"chat_id":              t.ChatID,
+		"text":                 a.Text(),
+		"link_preview_options": map[string]bool{"is_disabled": true},
+	})
+}
+
+func postJSON(ctx context.Context, endpoint, bearer string, body any) error {
+	payload, err := json.Marshal(body)
 	if err != nil {
 		return err
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, w.BaseURL+"/"+w.PhoneNumberID+"/messages", bytes.NewReader(payload))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(payload))
 	if err != nil {
-		return err
+		return errors.New("invalid API address or token")
 	}
-	req.Header.Set("Authorization", "Bearer "+w.Token)
 	req.Header.Set("Content-Type", "application/json")
+	if bearer != "" {
+		req.Header.Set("Authorization", "Bearer "+bearer)
+	}
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
+		// url.Error prints the address, and Telegram's contains the bot token.
+		var urlErr *url.Error
+		if errors.As(err, &urlErr) {
+			return urlErr.Err
+		}
 		return err
 	}
 	defer resp.Body.Close()
-	body, _ := io.ReadAll(io.LimitReader(resp.Body, 2048))
+	answer, _ := io.ReadAll(io.LimitReader(resp.Body, 2048))
 	if resp.StatusCode/100 != 2 {
-		return fmt.Errorf("HTTP %d: %s", resp.StatusCode, oneLine(string(body)))
+		return fmt.Errorf("HTTP %d: %s", resp.StatusCode, oneLine(string(answer)))
 	}
 	return nil
 }
