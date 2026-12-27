@@ -1,0 +1,61 @@
+[
+  {
+    "name": "Interlude API + database",
+    "url": "${INTERLUDE_API_URL}/projects",
+    "headers": { "X-API-Key": "il_sk_v1_nora_uptime_probe" },
+    "expect_status": [401],
+    "contains": "invalid_api_key",
+    "interval": "5s",
+    "timeout": "5s"
+  },
+  {
+    "name": "Interlude dashboard",
+    "url": "${INTERLUDE_DASHBOARD_URL}/login",
+    "contains": "Interlude",
+    "interval": "10s"
+  },
+  {
+    "name": "Interlude file downloads",
+    "url": "${INTERLUDE_FILES_URL}/",
+    "expect_status": [403],
+    "contains": "files_link_invalid",
+    "interval": "10s"
+  },
+  {
+    "name": "Interlude file storage",
+    "url": "${INTERLUDE_STORAGE_URL}/",
+    "expect_status": [403],
+    "contains": "AccessDenied",
+    "interval": "30s"
+  },
+  {
+    "name": "Interlude admin console",
+    "url": "${INTERLUDE_ADMIN_URL}/",
+    "contains": "Interlude Admin",
+    "interval": "30s"
+  },
+  {
+    "name": "Interlude Google sign-in",
+    "url": "${INTERLUDE_API_URL}/auth/google",
+    "no_redirects": true,
+    "expect_status": [302],
+    "contains": "accounts.google.com",
+    "interval": "60s"
+  },
+  {
+    "name": "Interlude GitHub sign-in",
+    "url": "${INTERLUDE_API_URL}/auth/github",
+    "no_redirects": true,
+    "expect_status": [302],
+    "contains": "github.com/login/oauth",
+    "interval": "60s"
+  },
+  {
+    "name": "Interlude Apple sign-in",
+    "url": "${INTERLUDE_API_URL}/auth/apple",
+    "no_redirects": true,
+    "expect_status": [302],
+    "contains": "appleid.apple.com",
+    "interval": "60s"
+  }
+]

@@ -15,18 +15,21 @@ type User struct{
 }
 
 type SignupRequest struct {
+	gorm.Model
 	Username   string `json:"Username" binding:"required"`
 	Email      string `json:"email" binding:"required,email"`
 	Password   string `json:"password" binding:"required"`
   } 
 
 type LoginRequest struct{
+	gorm.Model
 	Email string `json:"email" binding:"required"`
 	Password string `json:"password" binding:"required"`
 }
 
 
 type AuthResponse struct {
+	gorm.Model
 	Token string
     Username string
 	Email string

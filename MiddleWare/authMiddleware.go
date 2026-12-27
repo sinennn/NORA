@@ -1,7 +1,6 @@
 package middleware
 
 import (
-	"fmt"
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
 	"net/http"
@@ -26,14 +25,7 @@ func AuthMiddleware(jwtSecret []byte) gin.HandlerFunc {
 		}
 
 		tokenString := parts[1]
-			//Here, I'm validating that the auth header is
-			//  more than seven characters long and come after
-			//the word Bearer
 		if len(authHeader) > 7 && authHeader[:7] == "Bearer" {
-			//"Bearer" comes before the token and in the authHeader
-			// and this line below tells the program to jump seven places
-			// which is "Bearer" and the space after it and just get the
-			// token  straight
 			tokenString = authHeader[7:]
 		}
 
@@ -45,9 +37,6 @@ func AuthMiddleware(jwtSecret []byte) gin.HandlerFunc {
 		})
 
 		if err != nil || !token.Valid {
-			fmt.Println("Authorization header:", c.GetHeader("Authorization"))
-			fmt.Println("JWT Secret:", string(jwtSecret))
-			fmt.Println("Token string:", tokenString)
 			c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid Token"})
 			c.Abort()
 			return

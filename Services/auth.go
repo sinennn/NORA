@@ -17,8 +17,6 @@ var (
 
 func InitDB(database *gorm.DB) {
 	db = database
-	db.AutoMigrate(&Models.User{})
-	db.AutoMigrate(&Models.Sites{})
 }
 
 func generateToken(userID uint, email string) (string, error) {
@@ -67,9 +65,10 @@ func Signup(c *gin.Context) {
 
 	if err := db.Create(&newUser).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Error saving user"})
+		return
 	}
 
-	token, err := generateToken(newUser.ID, user.Email)
+	token, err := generateToken(newUser.ID, newUser.Email)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Error generating token"})
 		return
