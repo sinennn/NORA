@@ -323,6 +323,34 @@ func TestTelegramRequest(t *testing.T) {
 	}
 }
 
+func TestDiscordRequest(t *testing.T) {
+	var body map[string]any
+	status := 204
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		w.WriteHeader(status)
+	}))
+	d := &Discord{WebhookURL: srv.URL + "/api/webhooks/1/SECRET", Number: 1}
+	alert := Alert{Kind: AlertDown, Monitor: Monitor{Name: "@everyone " + strings.Repeat("x", 3000), URL: "https://x"}}
+	if err := d.Send(context.Background(), alert); err != nil {
+		t.Fatal(err)
+	}
+	if n := len([]rune(body["content"].(string))); n > 2000 {
+		t.Fatalf("Discord rejects messages over 2000 characters, got %d", n)
+	}
+	if parse := body["allowed_mentions"].(map[string]any)["parse"].([]any); len(parse) != 0 {
+		t.Fatalf("mentions allowed: %v", parse)
+	}
+	status = 404
+	if err := d.Send(context.Background(), alert); err == nil {
+		t.Fatal("a rejected message must be an error")
+	}
+	srv.Close()
+	if err := d.Send(context.Background(), alert); err == nil || strings.Contains(err.Error()+d.Name(), "SECRET") {
+		t.Fatalf("want an error without the webhook's secret, got %v", err)
+	}
+}
+
 func TestEmailOverSMTP(t *testing.T) {
 	l, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {

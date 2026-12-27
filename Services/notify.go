@@ -207,6 +207,14 @@ func ChannelsFromEnv() ([]Channel, error) {
 			})
 		}
 	}
+
+	for i, webhook := range splitList(os.Getenv("ALERT_DISCORD")) {
+		u, err := url.Parse(webhook)
+		if err != nil || u.Scheme != "https" || u.Host == "" {
+			return nil, fmt.Errorf("ALERT_DISCORD: entry %d is not an https webhook URL", i+1)
+		}
+		channels = append(channels, &Discord{WebhookURL: webhook, Number: i + 1})
+	}
 	return channels, nil
 }
 
@@ -361,6 +369,24 @@ func (t *Telegram) Send(ctx context.Context, a Alert) error {
 	})
 }
 
+type Discord struct {
+	WebhookURL string
+	Number     int
+}
+
+// The URL is a secret, so logs get a number instead.
+func (d *Discord) Name() string { return fmt.Sprintf("discord webhook %d", d.Number) }
+
+func (d *Discord) Send(ctx context.Context, a Alert) error {
+	const suppressEmbeds = 1 << 2
+	return postJSON(ctx, d.WebhookURL, "", map[string]any{
+		"content": truncate(a.Text(), 1900),
+		"flags":   suppressEmbeds,
+		// A monitor's name or error must not be able to ping @everyone.
+		"allowed_mentions": map[string]any{"parse": []string{}},
+	})
+}
+
 func postJSON(ctx context.Context, endpoint, bearer string, body any) error {
 	payload, err := json.Marshal(body)
 	if err != nil {
@@ -376,7 +402,7 @@ func postJSON(ctx context.Context, endpoint, bearer string, body any) error {
 	}
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		// url.Error prints the address, and Telegram's contains the bot token.
+		// url.Error prints the address, and Telegram's and Discord's contain a secret.
 		var urlErr *url.Error
 		if errors.As(err, &urlErr) {
 			return urlErr.Err

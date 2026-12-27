@@ -63,7 +63,7 @@ func loadNotifier() (*Services.Notifier, error) {
 		return nil, err
 	}
 	if len(channels) == 0 {
-		return nil, errors.New("nobody to alert: set ALERT_TELEGRAM, ALERT_EMAILS or ALERT_WHATSAPP (see .env.example)")
+		return nil, errors.New("nobody to alert: set ALERT_TELEGRAM, ALERT_DISCORD, ALERT_EMAILS or ALERT_WHATSAPP (see .env.example)")
 	}
 	return Services.NewNotifier(channels), nil
 }

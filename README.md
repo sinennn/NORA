@@ -1,7 +1,7 @@
 # NORA
 
-Watches websites and APIs, and alerts you on Telegram, email and WhatsApp when
-one goes down, while it stays down, and when it recovers.
+Watches websites and APIs, and alerts you on Telegram, Discord, email and
+WhatsApp when one goes down, while it stays down, and when it recovers.
 
 ```bash
 cp .env.example .env      # fill it in
@@ -44,8 +44,8 @@ NORA assumes its own connection is the problem and does not alert.
 
 ## Who gets alerted
 
-Set any of `ALERT_TELEGRAM`, `ALERT_EMAILS` and `ALERT_WHATSAPP`. Each takes a
-comma-separated list. Use at least two services, so one can fail.
+Set any of `ALERT_TELEGRAM`, `ALERT_DISCORD`, `ALERT_EMAILS` and
+`ALERT_WHATSAPP`. Each takes a comma-separated list. Use at least two services, so one can fail.
 
 ## Telegram setup
 
@@ -54,6 +54,13 @@ comma-separated list. Use at least two services, so one can fail.
 3. Open `https://api.telegram.org/bot<TOKEN>/getUpdates` and put the number at
    `message.chat.id` in `ALERT_TELEGRAM`.
 4. Run `go run . test-alert`.
+
+## Discord setup
+
+1. In your server, open the channel's settings, then Integrations → Webhooks →
+   New Webhook, and copy its URL to `ALERT_DISCORD`. The URL is a secret.
+2. Set that channel's notifications to All Messages, or your phone stays quiet.
+3. Run `go run . test-alert`.
 
 ## WhatsApp setup
 
